@@ -10,14 +10,15 @@ import (
 )
 
 const (
-	lenStep                    = 0.65
-	mInKm                      = 1000
-	minInH                     = 60
-	walkingCaloriesCoefficient = 0.5
+	lenStep                    = 0.65 // длина шага в метрах
+	mInKm                      = 1000 // метров в километре
+	minInH                     = 60   // минут в часе
+	walkingCaloriesCoefficient = 0.5  // коэффициент для ходьбы
 )
 
-// DAYSTEPS
+// ---------------------- DAYSTEPS ----------------------
 
+// parseDayPackage разбивает строку "шаги,длительность" на шаги и duration
 func parseDayPackage(data string) (int, time.Duration, error) {
 	parts := strings.Split(data, ",")
 	if len(parts) != 2 {
@@ -25,10 +26,7 @@ func parseDayPackage(data string) (int, time.Duration, error) {
 	}
 
 	steps, err := strconv.Atoi(strings.TrimSpace(parts[0]))
-	if err != nil {
-		return 0, 0, err
-	}
-	if steps <= 0 {
+	if err != nil || steps <= 0 {
 		return 0, 0, errors.New("steps must be > 0")
 	}
 
@@ -40,10 +38,12 @@ func parseDayPackage(data string) (int, time.Duration, error) {
 	return steps, duration, nil
 }
 
+// distance возвращает дистанцию в километрах
 func distance(steps int) float64 {
 	return float64(steps) * lenStep / mInKm
 }
 
+// meanSpeed возвращает среднюю скорость (км/ч)
 func meanSpeed(steps int, duration time.Duration) float64 {
 	if duration <= 0 {
 		return 0
@@ -51,6 +51,7 @@ func meanSpeed(steps int, duration time.Duration) float64 {
 	return distance(steps) / duration.Hours()
 }
 
+// DayActionInfo возвращает информацию о дневной активности
 func DayActionInfo(data string, weight, height float64) string {
 	steps, duration, err := parseDayPackage(data)
 	if err != nil {
@@ -60,14 +61,10 @@ func DayActionInfo(data string, weight, height float64) string {
 	dist := distance(steps)
 	speed := meanSpeed(steps, duration)
 
-	return fmt.Sprintf(
-		"Шаги: %d | Дистанция: %.2f км | Скорость: %.2f км/ч",
-		steps, dist, speed,
-	)
+	return fmt.Sprintf("Шаги: %d | Дистанция: %.2f км | Скорость: %.2f км/ч", steps, dist, speed)
 }
 
-// SPENTCALORIES
-
+// parseTraining разбивает строку "шаги,активность,длительность"
 func parseTraining(data string) (int, string, time.Duration, error) {
 	parts := strings.Split(data, ",")
 	if len(parts) != 3 {
@@ -75,10 +72,7 @@ func parseTraining(data string) (int, string, time.Duration, error) {
 	}
 
 	steps, err := strconv.Atoi(strings.TrimSpace(parts[0]))
-	if err != nil {
-		return 0, "", 0, err
-	}
-	if steps <= 0 {
+	if err != nil || steps <= 0 {
 		return 0, "", 0, errors.New("steps must be > 0")
 	}
 
@@ -92,6 +86,7 @@ func parseTraining(data string) (int, string, time.Duration, error) {
 	return steps, activity, duration, nil
 }
 
+// TrainingInfo возвращает информацию о тренировке с калориями
 func TrainingInfo(data string, weight, height float64) (string, error) {
 	steps, activity, duration, err := parseTraining(data)
 	if err != nil {
@@ -117,46 +112,45 @@ func TrainingInfo(data string, weight, height float64) (string, error) {
 
 	return fmt.Sprintf(
 		"Тип: %s | Длительность: %.2f ч | Дистанция: %.2f км | Скорость: %.2f км/ч | Калории: %.2f",
-		activity,
-		duration.Hours(),
-		dist,
-		speed,
-		calories,
+		activity, duration.Hours(), dist, speed, calories,
 	), nil
 }
 
+// RunningSpentCalories считает калории для бега
 func RunningSpentCalories(steps int, weight float64, duration time.Duration) (float64, error) {
 	if steps <= 0 || weight <= 0 || duration <= 0 {
 		return 0, errors.New("invalid input")
 	}
+
 	speed := meanSpeed(steps, duration)
 	return (weight * speed * duration.Minutes()) / minInH, nil
 }
 
+// WalkingSpentCalories считает калории для ходьбы
 func WalkingSpentCalories(steps int, weight float64, duration time.Duration) (float64, error) {
 	if steps <= 0 || weight <= 0 || duration <= 0 {
 		return 0, errors.New("invalid input")
 	}
+
 	speed := meanSpeed(steps, duration)
 	calories := (weight * speed * duration.Minutes()) / minInH
 	return calories * walkingCaloriesCoefficient, nil
 }
 
 // ---------------------- MAIN ----------------------
-
 func main() {
 	weight := 84.6
 	height := 1.87
 
-	// Дневная активность
+	// ----- Дневная активность -----
 	input := []string{
 		"678,0h50m",
 		"792,1h14m",
 		"1078,1h30m",
 		"7830,2h40m",
-		",3456",
-		"12:40:00, 3456",
-		"something is wrong",
+		",3456",              // некорректная строка
+		"12:40:00, 3456",     // некорректная строка
+		"something is wrong", // некорректная строка
 	}
 
 	fmt.Println("Активность в течение дня")
@@ -165,11 +159,12 @@ func main() {
 		info := DayActionInfo(v, weight, height)
 		dayActionsLog = append(dayActionsLog, info)
 	}
+
 	for _, v := range dayActionsLog {
 		fmt.Println(v)
 	}
 
-	// Тренировки
+	// ----- Тренировки -----
 	trainings := []string{
 		"3456,Ходьба,3h00m",
 		"something is wrong",
