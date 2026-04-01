@@ -80,7 +80,7 @@ func DayActionInfo(data string, weight, height float64) string {
 	}
 
 	if steps <= 0 {
-		return ""
+		return "Ошибка: steps must be > 0"
 	}
 
 	// Вычисляем дистанцию и скорость
